@@ -1,0 +1,1 @@
+from utils.anomaly_detector import detect_anomalies
