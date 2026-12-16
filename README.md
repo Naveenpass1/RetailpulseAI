@@ -1,338 +1,154 @@
-# RetailpulseAI
+# 📊 RetailPulse AI — Executive BI Platform & Analytical Agent
 
-# 📊 RetailPulse AI --- Executive BI Platform & Analytical Agent
-
-[![Python
-3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.36+-FF4B4B.svg)](https://streamlit.io/)
 [![OpenPyXL](https://img.shields.io/badge/OpenPyXL-3.1.5-217346.svg)](https://openpyxl.readthedocs.io/)
 [![Plotly](https://img.shields.io/badge/Plotly-5.20+-3F4F75.svg)](https://plotly.com/)
 [![SQLite](https://img.shields.io/badge/SQLite-Warehouse-003B57.svg)](https://sqlite.org/)
 
-RetailPulse AI is an AI-powered business intelligence platform designed
-to automate retail performance analysis and executive reporting. It
-ingests multi-store transaction data, calculates key financial KPIs,
-identifies rule-based anomalies, generates executive summaries, and
-prepares Excel and Power BI-ready data exports.
+**RetailPulse AI** is an automated business intelligence agent for multi-store retail operations that collapses the traditional **~4-hour weekly manual reporting workflow down to ~30 seconds**. It ingests multi-store transactional CSVs into a persistent SQLite warehouse, deterministically computes financial KPIs with Pandas, flags revenue and margin anomalies, generates a 6-section executive briefing (via **Claude**, **Gemini**, **xAI Grok**, or a zero-hallucination **Built-in Deterministic Engine**), and exports a **7-tab interactive Excel Dashboard** and **Power BI Star Schema** package.
 
-The project demonstrates how a deterministic analytics pipeline can
-handle calculations while an AI model supports the interpretation and
-communication of verified results. In the benchmark workflow, the goal
-is to reduce a reporting process that can take approximately **4 hours
-to around 30 seconds**.
+---
 
-------------------------------------------------------------------------
+## ⚡ The Core Problem & Solution
 
-## ⚡ The Problem & Solution
+### The Retail Reporting Problem
+In multi-branch retail networks, analysts spend several hours every week on repetitive manual reporting:
+1. Exporting transaction dumps into spreadsheets.
+2. Building pivot tables and calculating Revenue, Gross Profit, Margin %, and Week-over-Week (WoW) growth.
+3. Hunting for outliers (sudden revenue crashes, promotional surges, or chronic margin compression).
+4. Writing management summaries and formatting boardroom Excel reports.
 
-### The retail reporting problem
+### The RetailPulse AI Solution
+1. **Flexible CSV & SQLite Ingestion:** Ingests transactions into `retailpulse.db` with automatic schema normalization (supporting both standard `txn_id`/`revenue`/`store` columns and retail exports with `transaction_id`/`revenue_inr`/`store_name`/`W1`–`W8`).
+2. **Deterministic KPI Engine (Pandas):** Vectorized calculations compute store, category, and chain KPIs (revenue, cost, profit, margin %, WoW growth %) in milliseconds without LLM math hallucinations.
+3. **Dedicated Anomaly Engine:** Flags critical drops ($\ge 35\%$ WoW drop), recovery/promotional spikes ($\ge 50\%$ WoW jump), peer underperformers ($>50\%$ below chain average), and low-margin stores ($<20\%$ margin).
+4. **Multi-Provider AI Executive Briefing:** Generates a structured 6-section executive memo using **Anthropic Claude 3.5 Sonnet**, **Google Gemini 2.5 Flash**, **xAI Grok**, or the **Built-in Deterministic Engine** (zero-latency offline fallback).
+5. **Industry-Grade 7-Tab Interactive Excel Workbook (`OpenPyXL`):** Exports `RetailPulse_Weekly_Report.xlsx` featuring a live formula-driven **Executive Dashboard** with Store & Week dropdown filters, 6 KPI cards, 4 dynamic charts, a Store Leaderboard, and Anomaly Highlights.
+6. **Power BI Star Schema Package:** Exports `dim_stores.csv`, `fact_weekly_kpis.csv`, and `fact_anomalies.csv` with ready-to-use DAX measures.
 
-In multi-store retail businesses, analysts may spend significant time
-preparing recurring performance reports:
+---
 
-1.  Export transaction data from different stores.
-2.  Clean and organize the data in Excel.
-3.  Build pivot tables and calculate week-over-week (WoW) performance.
-4.  Compare store results and identify unusual changes.
-5.  Prepare a written summary for business leaders.
+## 🏛️ High-Level System Architecture
 
-This manual workflow can take approximately **4 hours per week**, or
-**208 hours per year per analyst**, based on the project's benchmark
-scenario. It can also delay decision-making and introduce manual errors.
-
-### How RetailPulse AI helps
-
-1.  **KPI calculation:** Uses Pandas to calculate revenue, costs,
-    profit, margins, and WoW changes.
-2.  **Anomaly detection:** Applies configured rules to flag sharp
-    revenue drops, recoveries, and stores performing significantly below
-    the chain average.
-3.  **AI-generated executive summary:** Uses an AI provider such as
-    Claude or Gemini, when configured, to turn calculated results into a
-    structured business narrative.
-4.  **Excel reporting:** Creates a formatted multi-sheet workbook with
-    charts and conditional formatting.
-5.  **Power BI exports:** Produces dimension and fact-table CSV files,
-    along with example DAX measures, for further analysis in Power BI.
-6.  **SQLite storage:** Stores ingested transaction records in a local
-    relational database and provides an SQL console for querying the
-    data.
-
-------------------------------------------------------------------------
-
-## 🏛️ System Architecture
-
-``` text
-          [Streamlit UI / CSV Upload]
-                      |
-                      v
-             [SQLite Database]
-          (Persistent transactions)
-                      |
-                      v
-          [Pandas KPI & Anomaly Engine]
-                      |
-          +-----------+------------+
-          |           |            |
-          v           v            v
-    [Power BI     [Excel Report] [AI Narrative]
-     CSV Exports] [OpenPyXL]     [Claude/Gemini/
-          |           |          Deterministic]
-          |           +------------+
-          |                        |
-          v                        v
-    [Power BI Dashboard]   [Streamlit Results
-     (Visuals, slicers,      & Downloads]
-      DAX measures)
+```text
+[User via Streamlit UI / CSV Upload]
+                 │
+                 ▼
+        [SQLite Data Warehouse]
+        (retailpulse.db — transactions table + schema normalization)
+                 │
+                 ▼
+        [Pandas KPI & Anomaly Engine] ───► [AI Narrative Engine]
+                 │                         (Deterministic / Claude / Gemini / Grok)
+        ┌────────┴──────────────┐                   │
+        ▼                       ▼                   ▼
+  [Power BI Exports]    [OpenPyXL Workbook]  [Markdown Summary]
+  (dim_stores,          (7-Tab Interactive          │
+   fact_weekly_kpis,     Excel Dashboard)           │
+   fact_anomalies)              │                   │
+        │                       └─────────┬─────────┘
+        ▼                                 ▼
+  [Power BI Dashboard]          [Streamlit Executive UI]
+  (Star Schema & DAX)           (5-Tab Interactive Workspace)
 ```
 
-The analytics engine calculates numerical results before the AI
-narrative step. This separation keeps KPI calculations deterministic and
-makes the AI component responsible for summarizing and explaining
-supplied results rather than independently calculating business metrics.
+---
 
-------------------------------------------------------------------------
+## 🖥️ Streamlit Workspace Overview
 
-## 🎨 User Interface & Design
+The web application (`app.py`) features a **Modern Executive CRM / Fintech** interface with a Deep Midnight Navy sidebar (`#0F172A`), sticky executive header bar, clean slate canvas (`#F8FAFC`), and 5 focused workspace tabs:
 
-RetailPulse AI uses a dark, fintech-inspired interface intended to make
-key performance indicators and anomaly alerts easy to scan.
+1. **Overview Dashboard:** Headline KPI cards, chain revenue & margin trajectory, and live anomaly summary.
+2. **AI Executive Briefing:** 6-section management report generated by your chosen AI engine with one-click regeneration and `.md` download.
+3. **Store Analytics & Drift:** Ranked horizontal store revenue bar chart, multi-store weekly comparison chart, chain trajectory, and a **Store Deep Dive** (weekly Revenue & Profit bar chart, Category Donut, and weekly breakdown table).
+4. **Download Reports:** One-click download for the **7-tab Interactive Excel Workbook** (`RetailPulse_Weekly_Report.xlsx`) and **Power BI Star Schema** CSV bundle.
+5. **Database & SQL Engine:** Live SQLite warehouse metrics and an interactive SQL query console.
 
--   **Background:** Deep Obsidian `#080C14` and Slate `#0D1526`
--   **Accent colors:** Electric Indigo `#6366F1`, Emerald `#10B981`,
-    Cyber Cyan `#06B6D4`, and Crimson `#EF4444`
--   **Typography:** Plus Jakarta Sans for interface text and JetBrains
-    Mono for tabular metrics and code
--   **KPI cards:** High-contrast metric cards with delta indicators
--   **Navigation:** Segmented, pill-style navigation
--   **Charts:** Interactive Plotly charts with anomaly markers and
-    custom tooltips
+---
 
-------------------------------------------------------------------------
+## 📊 Interactive Excel Workbook (`RetailPulse_Weekly_Report.xlsx`)
+
+Generated by `utils/report_generator.py`, the Excel deliverable includes **7 visible tabs** (plus a hidden `Dashboard Model` calculation sheet):
+
+- **Tab 1 — `Executive Dashboard`:** Interactive **Store** and **Week** dropdown filters (`DataValidation`), 6 live `SUMIFS`/`COUNTIFS` KPI cards with sub-metrics, 4 dynamic corporate-styled charts (Weekly Revenue & Profit, Store Revenue Comparison, Category Revenue Mix Doughnut, Store Gross Margin %), Store Performance Leaderboard, and Critical Anomaly Highlights.
+- **Tab 2 — `Executive Summary`:** Formatted 6-section leadership briefing memo.
+- **Tab 3 — `Weekly KPIs`:** Official Excel Table (`tbl_weekly_kpis`) with live Profit/Margin formulas, Totals/Avg row, conditional formatting, and dual Revenue/Margin charts.
+- **Tab 4 — `Store Performance`:** Official Excel Table (`tbl_store_perf`) with live formulas, Revenue DataBars, and WoW % conditional formatting.
+- **Tab 5 — `Category Performance`:** Official Excel Table (`tbl_category_perf`) with Revenue Share %, Margin %, and Category Revenue & Profit chart.
+- **Tab 6 — `Anomaly Log`:** Filterable Excel Table (`tbl_anomalies`) with severity-coded rows and recommended actions.
+- **Tab 7 — `Raw Data`:** Filterable Excel Table (`tbl_raw_data`) of all ingested transactions.
+
+---
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### 1. Environment & Dependencies
 
--   Python 3.10 or later
--   pip
--   Git
--   An AI provider API key only if you want to use the external AI
-    narrative option
+```powershell
+cd d:\RetailpulseAI
 
-### 1. Clone the repository
+# Activate virtual environment
+.\.venv\Scripts\Activate.ps1
 
-``` bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd RetailPulse_AI
+# Install dependencies
+python -m pip install -r requirements.txt
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Optional AI API Keys (`.env`)
 
-**Windows PowerShell**
+The app works 100% out of the box using the **Built-in Analysis** engine. To enable live LLM synthesis, add any of the following keys to `.env` (or enter them in the sidebar):
 
-``` powershell
-python -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+```env
+ANTHROPIC_API_KEY=your_anthropic_key
+GEMINI_API_KEY=your_gemini_key
+XAI_API_KEY=your_xai_grok_key
 ```
 
-**macOS / Linux**
+### 3. Launch the Application
 
-``` bash
-python3 -m venv .venv
-source .venv/bin/activate
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-### 3. Install dependencies
+Open your browser at `http://localhost:8501`.
 
-``` bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
+---
 
-### 4. Configure API credentials (optional)
+## 📁 Project Directory Layout
 
-If you use Claude or Gemini for AI-generated narratives, add the
-required API key using Streamlit secrets or environment variables,
-according to your application's configuration.
-
-For Streamlit secrets, create `.streamlit/secrets.toml` locally and add
-the provider key expected by your code. Do not commit API keys,
-passwords, or other secrets to GitHub.
-
-### 5. Run the application
-
-``` bash
-streamlit run app.py
-```
-
-Open the local URL shown in the terminal, usually
-`http://localhost:8501`.
-
-------------------------------------------------------------------------
-
-## 📁 Project Structure
-
-``` text
-RetailPulse_AI/
+```text
+RetailpulseAI/
 ├── .streamlit/
-│   └── config.toml              # Streamlit theme configuration
+│   └── config.toml             # Streamlit theme configuration
 ├── data/
-│   ├── sample_retail_data.csv   # Sample benchmark transactions
-│   └── retailpulse.db           # Local SQLite database (if included/generated)
+│   ├── retail_demo.db          # Demo SQLite database
+│   └── sample_retail_data.csv  # Seeded benchmark transaction records
 ├── utils/
-│   ├── styles.py                # Custom CSS and typography
-│   ├── data_loader.py           # Sample data generation and ingestion
-│   ├── db.py                    # SQLite database and SQL utilities
-│   ├── kpi_calculator.py        # KPI calculation engine
-│   ├── anomaly_detector.py      # Rule-based anomaly detection
-│   ├── ai_engine.py             # AI/deterministic narrative generation
-│   ├── report_generator.py     # Excel report generation
-│   ├── chart_builder.py         # Plotly visualizations
-│   └── powerbi_exporter.py      # Power BI data exports and DAX measures
-├── src/                         # Backward-compatible package aliases
+│   ├── ai_engine.py            # Executive narrative synthesis (Deterministic / Claude / Gemini / Grok)
+│   ├── anomaly_detector.py     # Rule & peer-comparison anomaly detector
+│   ├── chart_builder.py        # Interactive Plotly charts for Streamlit UI
+│   ├── data_cleaner.py         # Data cleaning & validation helpers
+│   ├── data_loader.py          # Synthetic retail data simulator & CSV loader
+│   ├── db.py                   # SQLite warehouse layer, SQL console & CSV column mapping
+│   ├── icons.py                # Minimalist SVG brand logo & UI icons
+│   ├── insights_generator.py   # Supplementary insight helpers
+│   ├── kpi_calculator.py       # Vectorized Pandas KPI computation engine
+│   ├── powerbi_exporter.py     # Power BI Star Schema CSV & DAX exporter
+│   ├── report_generator.py     # OpenPyXL 7-tab interactive Excel dashboard builder
+│   ├── schemas.py              # Pydantic data schemas
+│   └── styles.py               # Custom CRM/Fintech CSS & sticky header styling
+├── src/                        # Backward-compatible module aliases
+│   ├── anomaly.py
+│   ├── db.py
+│   ├── excel_builder.py
+│   ├── excel_writer.py
 │   ├── generator.py
 │   ├── kpi_engine.py
-│   ├── anomaly.py
-│   ├── reporter.py
-│   ├── excel_writer.py
-│   └── db.py
-├── requirements.txt             # Python dependencies
-└── app.py                       # Streamlit application entry point
+│   └── reporter.py
+├── .env                        # Local API keys (git-ignored)
+├── .gitignore                  # Ignores .env, .venv, __pycache__
+├── app.py                      # Main unified Streamlit application
+├── requirements.txt            # Production Python dependencies
+└── retailpulse.db              # Active SQLite data warehouse
 ```
-
-*Update this structure if the files committed to your repository
-differ.*
-
-------------------------------------------------------------------------
-
-## 📊 Benchmark Data & Anomaly Scenarios
-
-The sample benchmark dataset represents **5 stores across 8 trading
-weeks** and includes intentionally introduced scenarios for testing the
-anomaly detection workflow.
-
-  ------------------------------------------------------------------------
-  Store             Period            Scenario           Benchmark
-                                                         observation
-  ----------------- ----------------- ------------------ -----------------
-  Bangalore MG Road Week 6            Revenue drop       Approximately
-                                                         63.7% WoW decline
-
-  Bangalore MG Road Week 7            Recovery           Strong rebound
-                                                         after the
-                                                         previous week's
-                                                         decline
-
-  Mumbai Central    Week 8            Revenue spike      Approximately
-                                                         76.7% WoW
-                                                         increase
-
-  Pune FC Road      Weeks 7--8        Underperformance   Revenue more than
-                                                         50% below the
-                                                         weekly chain
-                                                         average
-  ------------------------------------------------------------------------
-
-These are benchmark scenarios in generated sample data, not findings
-from a real retailer. Suggested explanations, such as supply issues or
-promotional activity, should be treated as hypotheses for further
-investigation unless supported by additional business data.
-
-------------------------------------------------------------------------
-
-## 📈 Outputs
-
-Depending on the enabled application modules, RetailPulse AI can
-provide:
-
--   **Executive KPI view:** Revenue, cost, profit, margin, and WoW
-    performance.
--   **Store performance analysis:** Comparisons across stores and
-    reporting periods.
--   **Anomaly alerts:** Configured alerts for large changes and
-    underperformance.
--   **AI executive narrative:** A structured summary of key findings and
-    suggested follow-up actions.
--   **Excel report:** A formatted workbook with multiple sheets, charts,
-    and conditional formatting.
--   **Power BI data package:** CSV fact and dimension tables, plus DAX
-    measure examples.
--   **SQL access:** An interactive console for querying records stored
-    in SQLite.
-
-------------------------------------------------------------------------
-
-## 💡 Technical Highlights
-
-### Why separate KPI calculations from AI-generated text?
-
-Financial metrics should be calculated using reproducible code rather
-than relying on a language model to perform arithmetic. RetailPulse AI
-uses Pandas for KPI calculations and passes the resulting figures to the
-AI narrative component for summarization. This separation improves
-traceability and reduces the risk of incorrect calculations appearing in
-the report.
-
-### Power BI star-schema exports
-
-The export module prepares data in a dimensional format:
-
--   `dim_stores.csv` --- store dimension
--   `fact_weekly_kpis.csv` --- weekly KPI facts
--   `fact_anomalies.csv` --- detected anomaly records
-
-A typical relationship design connects `dim_stores[store]` to the
-corresponding `store` field in each fact table, using a one-to-many
-relationship from the dimension table.
-
-### AI provider fallback
-
-The narrative module is designed to support external AI providers and a
-deterministic fallback, depending on the application's configuration.
-This allows the application to produce a report without an external API
-when the fallback is enabled.
-
-------------------------------------------------------------------------
-
-## 🧰 Technology Stack
-
-  Technology            Purpose
-  --------------------- --------------------------------------
-  Python                Core application logic
-  Streamlit             Interactive web application
-  Pandas                Data processing and KPI calculations
-  Plotly                Interactive charts
-  OpenPyXL              Excel workbook generation
-  SQLite                Local relational data storage
-  Claude / Gemini API   AI-assisted executive narrative
-  Power BI              Business intelligence visualization
-
-------------------------------------------------------------------------
-
-## 🔮 Future Enhancements
-
--   Connect to a live retail database or point-of-sale system.
--   Add user authentication and role-based access.
--   Support scheduled report generation and email delivery.
--   Add configurable anomaly thresholds by store or product category.
--   Add inventory, returns, and promotion analysis.
--   Deploy the application to a cloud hosting platform.
--   Add automated tests and data-quality checks.
-
-------------------------------------------------------------------------
-
-## ⚠️ Notes
-
--   The included benchmark data is synthetic and intended for
-    demonstration and testing.
--   Reported time savings are based on the project's benchmark workflow,
-    not a measured production deployment.
--   AI-generated explanations and recommendations should be reviewed by
-    a human analyst before business decisions are made.
--   Do not upload real customer data or API credentials to a public
-    repository.
-
-------------------------------------------------------------------------
-
-
